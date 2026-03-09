@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GST Fraud Detection Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow glow-1"></div>
+        <div class="glow glow-2"></div>
+        <div class="glow glow-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-shield-halved text-gradient"></i>
+                <h2>Invo<span class="fw-light">Shield</span></h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-users"></i> Taxpayer Network</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-triangle-exclamation"></i> Suspicious Nodes</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-file-invoice"></i> ITC Chaining</a>
+                <a href="/logout" class="nav-item text-red" style="margin-top: auto;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=1f2937&color=D4AF37" alt="User">
+                    <div class="user-info">
+                        <span class="user-name">System Admin</span>
+                        <span class="user-role">sumitverse</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="search-bar glass-panel">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" placeholder="Search GSTIN, PAN, or Company Name...">
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn glass-panel"><i class="fa-solid fa-bell"></i><span class="badge">0</span></button>
+                    <!-- File Upload Input Hidden -->
+                    <input type="file" id="csv-upload" accept=".csv" style="display: none;" onchange="handleFileUpload(event)">
+                    <!-- Trigger Button for File Upload -->
+                    <button class="primary-btn" style="background: transparent; border: 1px solid var(--accent-blue); color: var(--accent-blue);" onclick="document.getElementById('csv-upload').click()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Dataset
+                    </button>
+                    <!-- Original upload button structure -->
+                    <button class="primary-btn"><i class="fa-solid fa-file-export"></i> Export Report</button>
+                </div>
+            </header>
+
+            <!-- Status message container for upload -->
+            <div id="upload-status" class="upload-status" style="display: none; padding: 16px; margin-bottom: 24px; border-radius: 12px; background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.2); color: var(--accent-blue); align-items: center; gap: 8px; font-weight: 500;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Processing dataset...
+            </div>
+
+            <!-- Dashboard Data -->
+            <div class="dashboard-grid" id="dashboard-content" style="opacity: 0.5; pointer-events: none;">
+                <!-- Stats Cards -->
+                <div class="stats-card glass-panel">
+                    <div class="stats-icon text-accent">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </div>
+                    <div class="stats-info">
+                        <h3>Total Companies Scanned</h3>
+                        <p class="stats-value" id="stat-scanned">0</p>
+                        <span class="trend neutral"><i class="fa-solid fa-minus"></i> Waiting for data</span>
+                    </div>
+                </div>
+
+                <div class="stats-card glass-panel">
+                    <div class="stats-icon text-red">
+                        <i class="fa-solid fa-radiation"></i>
+                    </div>
+                    <div class="stats-info">
+                        <h3>Fraud Detected</h3>
+                        <p class="stats-value" id="stat-anomalies">0</p>
+                        <span class="trend neutral"><i class="fa-solid fa-minus"></i> Waiting for data</span>
+                    </div>
+                </div>
+
+                <div class="stats-card glass-panel">
+                    <div class="stats-icon text-orange">
+                        <i class="fa-solid fa-network-wired"></i>
+                    </div>
+                    <div class="stats-info">
+                        <h3>Circular Trading Rings</h3>
+                        <p class="stats-value" id="stat-rings">0</p>
+                        <span class="trend neutral"><i class="fa-solid fa-minus"></i> Waiting for data</span>
+                    </div>
+                </div>
+
+                <div class="stats-card glass-panel">
+                    <div class="stats-icon text-green">
+                        <i class="fa-solid fa-shield-check"></i>
+                    </div>
+                    <div class="stats-info">
+                        <h3>Tax Revenue Saved (Est.)</h3>
+                        <p class="stats-value" id="stat-saved">₹0</p>
+                        <span class="trend neutral"><i class="fa-solid fa-minus"></i> Waiting for data</span>
+                    </div>
+                </div>
+
+                <!-- Main Chart Area -->
+                <div class="chart-container glass-panel span-2">
+                    <div class="section-header">
+                        <h3>Risk Score Distribution</h3>
+                    </div>
+                    <div style="height: 250px; width: 100%;">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Pie Chart Area -->
+                <div class="risk-distribution glass-panel span-2">
+                    <div class="section-header">
+                        <h3>Fraud vs Normal</h3>
+                    </div>
+                    <div style="height: 250px; width: 100%; display: flex; justify-content: center; align-items: center; padding: 20px;">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Suspicious Activities Table and it is on working... -->
+                <div class="recent-activities glass-panel span-4">
+                    <div class="section-header">
+                        <h3>Real-time Alerts: Suspicious ITC Claims</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>GSTIN</th>
+                                    <th>Company Name</th>
+                                    <th>Sales (₹)</th>
+                                    <th>ITC (₹)</th>
+                                    <th>Refund (₹)</th>
+                                    <th>Risk Detection</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 40px;">Please upload a CSV file to see results.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
